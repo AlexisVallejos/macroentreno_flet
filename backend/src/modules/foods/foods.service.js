@@ -1,4 +1,4 @@
-import { query } from '../../config/db.js';
+import { isTiDB, query } from '../../config/db.js';
 import { forbidden, notFound } from '../../utils/httpError.js';
 import { paginationMeta } from '../../utils/validation.js';
 import { MICRO_COLUMNS, microsOf } from '../nutrition/micros.js';
@@ -33,16 +33,24 @@ export function toFood(row, { micros = false } = {}) {
 /**
  * Convierte "pollo cocido" en "+pollo* +cocido*" para el índice FULLTEXT.
  * Las palabras de menos de 3 letras se ignoran (mínimo de InnoDB) y se buscan con LIKE.
+ * Sin índice FULLTEXT (TiDB) todas las palabras se buscan con LIKE en nombre y marca.
  */
-function buildSearch(search) {
+function buildSearch(search, { fulltext = true } = {}) {
   const words = search
     .replace(/[+\-<>()~*"@]/g, ' ')
     .split(/\s+/)
     .filter(Boolean);
-  const longWords = words.filter((w) => w.length >= 3);
-  const shortWords = words.filter((w) => w.length < 3);
   const clauses = [];
   const params = [];
+  if (!fulltext) {
+    for (const w of words) {
+      clauses.push('(f.name LIKE ? OR f.brand LIKE ?)');
+      params.push(`%${w}%`, `%${w}%`);
+    }
+    return { clauses, params };
+  }
+  const longWords = words.filter((w) => w.length >= 3);
+  const shortWords = words.filter((w) => w.length < 3);
   if (longWords.length) {
     clauses.push('MATCH(f.name, f.brand) AGAINST (? IN BOOLEAN MODE)');
     params.push(longWords.map((w) => `+${w}*`).join(' '));
@@ -72,7 +80,7 @@ export async function listFoods(user, { page, limit, search, category, scope }) 
     params.push(category);
   }
   if (search) {
-    const s = buildSearch(search);
+    const s = buildSearch(search, { fulltext: !(await isTiDB()) });
     where.push(...s.clauses);
     params.push(...s.params);
   }

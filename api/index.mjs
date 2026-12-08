@@ -7,6 +7,7 @@
 import { createApp } from '../backend/src/app.js';
 import { pool, query } from '../backend/src/config/db.js';
 import { runMigrations } from '../backend/src/config/migrations.js';
+import { initDatabase } from '../backend/scripts/db-init.js';
 import { generateDueWeeklyReports } from '../backend/src/modules/reports/reports.service.js';
 
 const app = createApp();
@@ -18,11 +19,30 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+/**
+ * Base nueva y vacía (o que todavía no existe): crea las tablas y carga los datos iniciales.
+ * ER_BAD_DB_ERROR = la base no existe; sin tabla users = la base está vacía.
+ */
+async function connectOrBootstrap() {
+  let conn;
+  try {
+    conn = await pool.getConnection();
+  } catch (err) {
+    if (err.code !== 'ER_BAD_DB_ERROR') throw err;
+  }
+  if (conn) {
+    const [tables] = await conn.query("SHOW TABLES LIKE 'users'");
+    if (tables.length) return conn;
+    conn.release();
+  }
+  if (await initDatabase({ ifEmpty: true })) console.log('[db] base nueva: tablas y datos iniciales cargados');
+  return pool.getConnection();
+}
+
 // Las migraciones son aditivas y se corren una vez por instancia, en el primer pedido.
 let ready;
 function prepare() {
-  ready ??= pool
-    .getConnection()
+  ready ??= connectOrBootstrap()
     .then(async (conn) => {
       try {
         await runMigrations(conn);

@@ -18,7 +18,12 @@ const readJson = async (file) => JSON.parse(await fs.readFile(path.join(root, 'd
 
 export const DEMO_PASSWORD = 'Demo1234';
 
-export async function initDatabase({ seedOnly = false, config = env.db } = {}) {
+/**
+ * Crea la base, aplica el esquema y carga los datos iniciales.
+ * Con ifEmpty solo lo hace si la base todavía no tiene tablas (primer arranque en una base nueva,
+ * por ejemplo TiDB Cloud): un candado evita que dos instancias lo hagan a la vez. Devuelve true si cargó.
+ */
+export async function initDatabase({ seedOnly = false, config = env.db, ifEmpty = false } = {}) {
   const conn = await mysql.createConnection({ ...config, database: undefined, multipleStatements: true });
   try {
     await conn.query("SET time_zone = '-03:00'");
@@ -26,10 +31,22 @@ export async function initDatabase({ seedOnly = false, config = env.db } = {}) {
       `CREATE DATABASE IF NOT EXISTS \`${config.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
     );
     await conn.changeUser({ database: config.database });
-    if (!seedOnly) await conn.query(await fs.readFile(path.join(root, 'database/schema.sql'), 'utf8'));
+    if (ifEmpty) {
+      await conn.query("SELECT GET_LOCK('macroentreno_init', 120)");
+      const [tables] = await conn.query("SHOW TABLES LIKE 'users'");
+      if (tables.length) return false;
+    }
+    if (!seedOnly) {
+      let schema = await fs.readFile(path.join(root, 'database/schema.sql'), 'utf8');
+      // TiDB (TiDB Cloud) no tiene índices FULLTEXT: el buscador usa LIKE (ver foods.service.js).
+      const [[{ v }]] = await conn.query('SELECT VERSION() AS v');
+      if (/tidb/i.test(v)) schema = schema.replace(/^\s*FULLTEXT KEY[^\n]*\n/gm, '');
+      await conn.query(schema);
+    }
     await runMigrations(conn);
     await seed(conn);
     await runMigrations(conn);
+    return true;
   } finally {
     await conn.end();
   }

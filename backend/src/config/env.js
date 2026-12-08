@@ -16,20 +16,54 @@ const list = (value) =>
     .map((item) => item.trim())
     .filter(Boolean);
 
+/**
+ * Conexión a MySQL. Prioridad:
+ *  1. DATABASE_URL (mysql://usuario:clave@host:puerto/base)
+ *  2. TIDB_HOST, TIDB_PORT, TIDB_USER (o TIDB_USERNAME), TIDB_PASSWORD, TIDB_DATABASE: las crea la
+ *     integración de TiDB Cloud con Vercel, sin copiar la contraseña a mano.
+ *  3. DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME (MySQL propio o local).
+ * TiDB Cloud exige conexión cifrada: se activa sola para sus hosts (o con DB_SSL=true).
+ */
+function dbConfig() {
+  const e = process.env;
+  let cfg;
+  if (e.DATABASE_URL) {
+    const url = new URL(e.DATABASE_URL);
+    cfg = {
+      host: url.hostname,
+      port: Number(url.port || 3306),
+      user: decodeURIComponent(url.username),
+      password: decodeURIComponent(url.password),
+      database: decodeURIComponent(url.pathname.slice(1)) || 'macroentreno',
+    };
+  } else if (e.TIDB_HOST) {
+    cfg = {
+      host: e.TIDB_HOST,
+      port: Number(e.TIDB_PORT || 4000),
+      user: e.TIDB_USER || e.TIDB_USERNAME,
+      password: e.TIDB_PASSWORD || '',
+      database: e.TIDB_DATABASE || 'macroentreno',
+    };
+  } else {
+    cfg = {
+      host: e.DB_HOST || 'localhost',
+      port: Number(e.DB_PORT || 3306),
+      user: e.DB_USER || 'root',
+      password: e.DB_PASSWORD || '',
+      database: e.DB_NAME || 'macroentreno',
+    };
+  }
+  const ssl = e.DB_SSL === 'true' || /\.tidbcloud\.com$/i.test(cfg.host);
+  cfg.ssl = ssl ? { minVersion: 'TLSv1.2', rejectUnauthorized: e.DB_SSL_REJECT_UNAUTHORIZED !== 'false' } : undefined;
+  return cfg;
+}
+
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT || 3000),
   corsOrigin: process.env.CORS_ORIGIN || '*',
 
-  db: {
-    host: process.env.DB_HOST || 'localhost',
-    port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || '',
-    database: process.env.DB_NAME || 'macroentreno',
-    // Bases en la nube que exigen conexión cifrada (DB_SSL=true).
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false' } : undefined,
-  },
+  db: dbConfig(),
   // En Vercel cada instancia abre su propio pool: conviene un límite chico.
   dbConnectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 10),
 

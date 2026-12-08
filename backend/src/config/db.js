@@ -35,3 +35,18 @@ export async function transaction(work) {
     conn.release();
   }
 }
+
+/**
+ * true si la base es TiDB (TiDB Cloud). TiDB es compatible con MySQL pero no tiene el índice
+ * FULLTEXT de InnoDB: el buscador de alimentos usa LIKE en su lugar.
+ */
+let tidb;
+export function isTiDB() {
+  tidb ??= query('SELECT VERSION() AS v')
+    .then(([row]) => /tidb/i.test(row.v))
+    .catch((err) => {
+      tidb = undefined;
+      throw err;
+    });
+  return tidb;
+}
