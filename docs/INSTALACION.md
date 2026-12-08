@@ -330,8 +330,24 @@ La versión web de la app y la API se publican juntas en un solo proyecto de Ver
 
 ### 7.1 Base de datos
 
-Vercel no aloja MySQL: la base tiene que estar en un servidor accesible desde internet (por ejemplo, un
-MySQL en EasyPanel con el puerto expuesto). Para cargar las tablas y los datos de ejemplo desde tu computadora:
+Vercel no aloja MySQL. Producción usa **TiDB Cloud Starter**: gratis, compatible con MySQL y sin
+servidor propio que mantener (instancia `macroentreno`, región São Paulo, límite de gasto en $0).
+
+1. En [tidbcloud.com](https://tidbcloud.com) crear un proyecto y, dentro, una instancia **Starter**
+   (modo *MySQL Compatible*).
+2. En Vercel instalar la integración [TiDB Cloud](https://vercel.com/integrations/tidb-cloud) solo
+   para el proyecto `macroentreno`, elegir la instancia, la base (`test` sirve) y el framework
+   **General**. La integración crea `TIDB_HOST`, `TIDB_PORT`, `TIDB_USER`, `TIDB_PASSWORD` y
+   `TIDB_DATABASE` en Vercel: la contraseña no se copia a mano.
+3. Volver a publicar (`npx vercel redeploy <url-del-último-deploy> --target production`).
+
+No hace falta cargar nada a mano: si la base está vacía, la API crea las tablas y los datos iniciales
+en el primer pedido (con un candado para que no lo hagan dos instancias a la vez), y después corre
+las migraciones como siempre. TiDB exige conexión cifrada: se activa sola para los hosts de
+`tidbcloud.com`. TiDB no tiene índices FULLTEXT, así que ahí el buscador de alimentos usa `LIKE`.
+
+También sirve cualquier MySQL accesible desde internet (por ejemplo, uno propio en EasyPanel con el
+puerto expuesto) con las variables `DB_*`. Para cargarlo desde tu computadora:
 
 ```bash
 cd backend
@@ -355,7 +371,8 @@ printf %s "valor" | npx vercel env add NOMBRE production
 | Variable | Valor |
 |---|---|
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Secretos largos y distintos (`openssl rand -hex 48`) |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Datos públicos de la base MySQL |
+| `TIDB_HOST`, `TIDB_PORT`, `TIDB_USER`, `TIDB_PASSWORD`, `TIDB_DATABASE` | Los crea la integración de TiDB Cloud (ver 7.1) |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Solo si se usa otro MySQL; las `TIDB_*` tienen prioridad |
 | `DB_CONNECTION_LIMIT` | `3` (cada instancia abre su propio pool) |
 | `DB_SSL` | `true` si el servidor MySQL exige SSL |
 | `CORS_ORIGIN` | `*` (la app y la API comparten dominio) |
@@ -386,7 +403,9 @@ pero no llega a la base: revisá host, puerto expuesto y contraseña.
 | `DB_HOST` / `DB_PORT` | sí | `localhost` / `3306` | Servidor MySQL |
 | `DB_USER` / `DB_PASSWORD` | sí | `root` / `…` | Credenciales MySQL |
 | `DB_NAME` | sí | `macroentreno` | Nombre de la base |
-| `DB_SSL` | no | `false` | `true` si el MySQL exige conexión cifrada |
+| `DB_SSL` | no | `false` | `true` si el MySQL exige conexión cifrada (con TiDB Cloud se activa solo) |
+| `DATABASE_URL` | no | `mysql://u:clave@host:4000/base` | Alternativa a `DB_*`; tiene prioridad sobre todas |
+| `TIDB_HOST` … `TIDB_DATABASE` | no | (integración de Vercel) | Conexión a TiDB Cloud; prioridad sobre `DB_*` |
 | `DB_CONNECTION_LIMIT` | no | `10` | Conexiones del pool (en Vercel conviene `3`) |
 | `CRON_SECRET` | solo en Vercel | 64 caracteres hex | Protege `/api/cron/diario` |
 | `JWT_ACCESS_SECRET` | sí | 96 caracteres hex | Firma de los tokens de acceso |
