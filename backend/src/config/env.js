@@ -79,6 +79,9 @@ export const env = {
     publicApiUrl: (process.env.PUBLIC_API_URL || '').replace(/\/$/, ''),
     // Esquemas a los que se permite volver después del login social.
     appSchemes: list(process.env.APP_REDIRECT_SCHEMES || 'macroentreno,exp,exps'),
+    // Orígenes web extra a los que se permite volver (ej. https://app.midominio.com). El dominio
+    // de la propia API siempre está permitido.
+    webOrigins: list(process.env.APP_WEB_ORIGINS).map((o) => o.replace(/\/$/, '')),
   },
 
   // Búsqueda de alimentos con micronutrientes (OAuth 1.0: no depende de la IP habilitada en FatSecret).

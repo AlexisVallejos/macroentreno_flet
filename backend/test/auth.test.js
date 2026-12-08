@@ -843,6 +843,19 @@ describe('seguridad: intentos de saltear la validación', () => {
     assert.doesNotThrow(() => oauth.assertAppRedirect('macroentreno://oauth-callback'));
   });
 
+  test('OAuth en la web solo vuelve al mismo dominio de la API', () => {
+    const host = 'macroentreno.vercel.app';
+    assert.doesNotThrow(() => oauth.assertAppRedirect('https://macroentreno.vercel.app/oauth-callback', host));
+    for (const uri of [
+      'https://evil.com/oauth-callback',
+      'https://macroentreno.vercel.app.evil.com/oauth-callback',
+      'http://macroentreno.vercel.app/oauth-callback',
+      'https://user@evil.com/x',
+    ]) {
+      assert.throws(() => oauth.assertAppRedirect(uri, host), { status: 400 }, uri);
+    }
+  });
+
   test('login social con el email en mayúsculas se vincula a la cuenta existente (no duplica)', async () => {
     const { email, body } = await registerUser();
     const userId = await authService.linkSocialAccount('google', {

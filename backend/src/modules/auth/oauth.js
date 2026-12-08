@@ -34,18 +34,34 @@ export function getProvider(name) {
   return provider;
 }
 
-/** Solo se devuelve el control a esquemas de la app (evita redirecciones abiertas). */
-export function assertAppRedirect(uri) {
-  let scheme;
+/**
+ * Solo se devuelve el control a la app (evita redirecciones abiertas):
+ *  - esquemas de la app nativa (macroentreno://, exp://…), o
+ *  - la versión web, en el mismo dominio que sirve esta API (en Vercel la app y la API comparten
+ *    dominio), en un origen de APP_WEB_ORIGINS, o en localhost mientras se desarrolla.
+ * `apiHost` es el host del pedido (req.get('host')).
+ */
+export function assertAppRedirect(uri, apiHost) {
+  let url;
   try {
-    scheme = new URL(uri).protocol.replace(':', '');
+    url = new URL(uri);
   } catch {
     throw badRequest('redirect_uri inválida');
   }
-  if (!env.oauth.appSchemes.includes(scheme)) {
-    throw badRequest(`redirect_uri debe usar uno de estos esquemas: ${env.oauth.appSchemes.join(', ')}`);
+  const scheme = url.protocol.replace(':', '');
+  if (env.oauth.appSchemes.includes(scheme)) return;
+  if (scheme === 'https' || scheme === 'http') {
+    const sameHost = apiHost && url.host === apiHost && (scheme === 'https' || isLocal(url.hostname));
+    const listed = env.oauth.webOrigins.includes(url.origin);
+    const devLocal = env.nodeEnv !== 'production' && isLocal(url.hostname);
+    if (sameHost || listed || devLocal) return;
   }
+  throw badRequest(
+    `redirect_uri debe volver a la app (${env.oauth.appSchemes.join(', ')}) o a su versión web en este mismo dominio`,
+  );
 }
+
+const isLocal = (hostname) => ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || hostname.endsWith('.localhost');
 
 export const callbackUrl = (req, providerName) =>
   `${env.oauth.publicApiUrl || `${req.protocol}://${req.get('host')}`}/api/auth/oauth/${providerName}/callback`;

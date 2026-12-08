@@ -45,7 +45,7 @@ router.get(
     const { provider: name } = req.valid.params;
     const { redirect_uri: appRedirectUri, code_challenge: challenge } = req.valid.query;
     const provider = oauth.getProvider(name);
-    oauth.assertAppRedirect(appRedirectUri);
+    oauth.assertAppRedirect(appRedirectUri, req.get('host'));
     const state = oauth.signState({ provider: name, appRedirectUri, challenge });
     res.redirect(provider.authorizeUrl(state, oauth.callbackUrl(req, name)));
   },
