@@ -270,3 +270,45 @@ describe('seguimiento físico y exportación', () => {
     assert.match(content, /2025-06-02,salida,5\.5,22,4,4/);
   });
 });
+
+describe('ajustar porciones al objetivo', () => {
+  test('lleva cada día cerca del objetivo sin tocar las viandas ni bajar mucho la proteína', async () => {
+    const before = (await request(app).get('/api/routines/current').set(auth('athlete'))).body.data;
+    const res = await request(app).post(`/api/routines/${before.id}/fit-goal`).set(auth('athlete')).send({ kcal: 1500 });
+    assert.equal(res.status, 200, res.text);
+    const { target, changed, days, routine: after } = res.body.data;
+    assert.equal(target, 1500);
+    assert.ok(changed > 0);
+    assert.equal(days.length, 7);
+    for (const d of days) {
+      assert.ok(d.after < d.before, `día ${d.dayOfWeek} baja`);
+      assert.ok(d.after <= 1700, `día ${d.dayOfWeek}: ${d.after} kcal`);
+      assert.ok(d.proteinAfter >= 0.6 * d.proteinBefore, `día ${d.dayOfWeek}: proteína ${d.proteinAfter}`);
+      assert.ok(Math.abs(after.week[d.dayOfWeek - 1].totals.values.kcal - d.after) <= 60, JSON.stringify({ d, shown: after.week[d.dayOfWeek - 1].totals.values.kcal, before: before.week[d.dayOfWeek - 1].totals.values.kcal }));
+    }
+    const viandas = (week) => week.flatMap((d) => d.meals).filter((m) => m.source === 'vianda');
+    assert.deepEqual(
+      viandas(after.week).map((m) => m.totals.values.kcal),
+      viandas(before.week).map((m) => m.totals.values.kcal),
+    );
+    // Las unidades quedan enteras y el nombre acompaña ("2 huevos" → "1 huevo").
+    for (const it of after.week.flatMap((d) => d.meals).flatMap((m) => m.items)) {
+      const count = /(^|\s)(\d+)\s+huevos?/.exec(it.name ?? '');
+      if (count) assert.equal(Math.round(it.grams / 50), Number(count[2]), it.name);
+    }
+    // Ya ajustado, volver a ajustar casi no cambia nada.
+    const again = await request(app).post(`/api/routines/${before.id}/fit-goal`).set(auth('athlete')).send({ kcal: 1500 });
+    for (const d of again.body.data.days) assert.ok(d.before - d.after <= 60);
+  });
+
+  test('sin kcal usa el objetivo del perfil; otro atleta no puede ajustar la rutina ajena', async () => {
+    const { id } = (await request(app).get('/api/routines/current').set(auth('athlete'))).body.data;
+    const own = await request(app).post(`/api/routines/${id}/fit-goal`).set(auth('athlete')).send({});
+    assert.equal(own.status, 200, own.text);
+    assert.ok(own.body.data.target > 0);
+    const other = await request(app).post(`/api/routines/${id}/fit-goal`).set(auth('other')).send({ kcal: 1500 });
+    assert.equal(other.status, 403);
+    const bad = await request(app).post(`/api/routines/${id}/fit-goal`).set(auth('athlete')).send({ kcal: 100 });
+    assert.equal(bad.status, 400);
+  });
+});

@@ -132,6 +132,8 @@ export const mealSchema = z.object({
   items: z.array(mealItem).max(30),
 });
 
+export const fitGoalSchema = z.object({ kcal: z.coerce.number().int().min(800).max(6000).optional() });
+
 export const copyMealSchema = z.object({ days: days.min(1) });
 
 export const logMealSchema = z.object({

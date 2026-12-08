@@ -3,6 +3,7 @@ import { query, transaction } from '../../config/db.js';
 import { addDays, dateRange } from '../../utils/dates.js';
 import { badRequest, forbidden, notFound } from '../../utils/httpError.js';
 import { MICRO_COLUMNS, scaleMicros } from '../nutrition/micros.js';
+import { fitDay } from './fit.js';
 import { diaryTotals, itemNutrition, macroSplit, mealNutrition, sumNutrition } from './nutrition.js';
 import {
   DEFAULT_ACTIVITIES,
@@ -106,6 +107,41 @@ export async function getCurrent(userId) {
     return { dayOfWeek: day, meals: dayMeals, totals: sumNutrition(dayMeals.map((m) => m.totals)) };
   });
   return routine;
+}
+
+/**
+ * Ajusta las porciones del plan semanal a un objetivo de calorías (por defecto, el del perfil).
+ * Las viandas quedan igual; ver fit.js. Devuelve el resumen por día y la rutina actualizada.
+ */
+export async function fitToGoal(user, routineId, { kcal } = {}) {
+  await getOwnedRoutine(user, routineId);
+  const target = kcal ?? (await userGoals(user.id, null)).kcal;
+  if (!target) throw badRequest('Primero cargá tu objetivo de calorías');
+  const meals = await loadMeals(routineId);
+  const foods = await foodsMap(meals.flatMap((m) => m.items.map((it) => it.food_id)));
+  const days = [];
+  const updates = [];
+  for (let day = 1; day <= 7; day++) {
+    const dayMeals = meals.filter((m) => m.day_of_week === day);
+    if (!dayMeals.length) continue;
+    const fit = fitDay(dayMeals, foods, target);
+    updates.push(...fit.updates);
+    days.push({ dayOfWeek: day, ...fit.summary });
+  }
+  if (updates.length) {
+    await transaction(async (conn) => {
+      for (const u of updates) {
+        await conn.query('UPDATE routine_meal_items SET name = ?, grams = ?, grams_min = ?, grams_max = ? WHERE id = ?', [
+          u.name,
+          u.grams,
+          u.grams_min,
+          u.grams_max,
+          u.id,
+        ]);
+      }
+    });
+  }
+  return { target, changed: updates.length, days, routine: await getCurrent(user.id) };
 }
 
 /** Crea la rutina (archiva la anterior: sus registros siguen en el historial). */

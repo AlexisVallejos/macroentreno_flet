@@ -51,6 +51,11 @@ router.put('/:id/config', validate({ params: idParam, body: schemas.updateConfig
   res.json({ data: await service.updateConfig(req.user, req.valid.params.id, req.valid.body) });
 });
 
+// Ajusta las porciones del plan al objetivo de calorías (las viandas no se tocan).
+router.post('/:id/fit-goal', validate({ params: idParam, body: schemas.fitGoalSchema }), async (req, res) => {
+  res.json({ data: await service.fitToGoal(req.user, req.valid.params.id, req.valid.body) });
+});
+
 router.post('/:id/meals', validate({ params: idParam, body: schemas.mealSchema }), async (req, res) => {
   res.status(201).json({ data: await service.saveMeal(req.user, req.valid.params.id, req.valid.body) });
 });

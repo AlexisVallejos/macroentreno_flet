@@ -255,7 +255,7 @@ export const DEFAULT_MEALS = [
     items: [range('yogurNatural', 0, 200), fruitRange(0, 150)],
   },
   {
-    day: 7, slot: 'almuerzo', source: 'vianda', title: 'Asado familiar',
+    day: 7, slot: 'almuerzo', title: 'Asado familiar',
     notes: 'Registrá los cortes y las porciones aproximadas. Acompañá con ensalada y papa o pan según prefieras.',
     items: [range('asado', 150, 300), range('ensalada', 150, 250), range('papa', 0, 200, { name: 'Papa o pan (opcional)' })],
   },

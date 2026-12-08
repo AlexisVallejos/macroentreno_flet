@@ -64,6 +64,7 @@ export default function RoutineSettingsScreen() {
   const [readings, setReadings] = useState([]);
   const [permission, setPermission] = useState('default');
   const [loaded, setLoaded] = useState(false);
+  const [fit, setFit] = useState(null);
 
   const load = (r) => {
     setRoutine(r);
@@ -132,6 +133,28 @@ export default function RoutineSettingsScreen() {
       notify('Guardado', 'Objetivos actualizados.');
     } catch (err) {
       setErrors({ goals: err.message });
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const fitPlan = async () => {
+    const kcal = num(goals.kcal) ?? user.goals?.kcal;
+    if (!(kcal >= 800)) return setErrors({ fit: 'Primero guardá tu objetivo de calorías.' });
+    const ok = await confirm(
+      'Ajustar porciones',
+      `Se achican las porciones de las comidas caseras para acercar cada día a ${fmt(kcal)} kcal, cuidando la proteína. Las viandas quedan igual. Podés retocar cualquier comida después.`,
+      { confirmText: 'Ajustar', destructive: false },
+    );
+    if (!ok) return;
+    setSaving('fit');
+    setErrors({});
+    try {
+      const res = await routinesApi.fitGoal(routine.id, kcal);
+      load(res.routine);
+      setFit(res);
+    } catch (err) {
+      setErrors({ fit: err.message });
     } finally {
       setSaving(null);
     }
@@ -233,6 +256,35 @@ export default function RoutineSettingsScreen() {
         <Text style={styles.sub}>Son las metas contra las que se comparan los gráficos. Si tu entrenador te las asignó, coordiná los cambios con él.</Text>
         <FormError message={errors.goals} />
         <Button title="Guardar objetivos" small loading={saving === 'goals'} onPress={saveGoals} />
+      </Card>
+
+      <Card title="Ajustar el plan a mi objetivo">
+        <Text style={styles.sub}>
+          Achica las porciones de las comidas caseras de toda la semana para acercar cada día a tu objetivo de calorías.
+          Primero recorta pan, arroz, fideos, papa y aceite; la carne, el pollo, el pescado y los huevos se recortan poco, y las verduras quedan igual.
+          Las viandas no se tocan.
+        </Text>
+        {fit ? (
+          <View style={styles.fitList}>
+            <Text style={styles.label}>
+              {fit.changed ? `Listo: ${fit.changed} ingredientes ajustados a ${fmt(fit.target)} kcal` : 'Tu plan ya estaba cerca del objetivo: no hubo cambios'}
+            </Text>
+            {fit.days.map((d) => (
+              <View key={d.dayOfWeek} style={styles.fitRow}>
+                <Text style={[styles.body, styles.fitDay]}>{DOW_NAMES[d.dayOfWeek - 1]}</Text>
+                <Text style={[styles.sub, styles.fitValues]}>
+                  {d.before === d.after ? `${fmt(d.after)} kcal` : `${fmt(d.before)} → ${fmt(d.after)} kcal`} · {fmt(d.proteinAfter)} g prot.
+                </Text>
+                <Ionicons name={d.reached ? 'checkmark-circle' : 'alert-circle-outline'} size={18} color={d.reached ? colors.success : colors.warning} />
+              </View>
+            ))}
+            {fit.days.some((d) => !d.reached) ? (
+              <Text style={styles.subXs}>Los días marcados quedan por encima porque las viandas pesan mucho en el total. Podés elegir una vianda más liviana o cambiarla por una comida casera.</Text>
+            ) : null}
+          </View>
+        ) : null}
+        <FormError message={errors.fit} />
+        <Button title="Ajustar porciones a mi objetivo" icon="options-outline" variant="secondary" small loading={saving === 'fit'} onPress={fitPlan} />
       </Card>
 
       <Card title="Horarios habituales">
@@ -416,6 +468,10 @@ const styles = createStyles(() => StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
   reminder: { gap: spacing.sm, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
+  fitList: { gap: 6 },
+  fitRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 28 },
+  fitDay: { width: 90 },
+  fitValues: { flex: 1 },
   btnRow: { flexDirection: 'row', gap: spacing.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tag: { paddingHorizontal: spacing.md, minHeight: 34, justifyContent: 'center', borderRadius: 999, backgroundColor: colors.fill },

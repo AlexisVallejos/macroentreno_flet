@@ -116,6 +116,7 @@ export const routinesApi = {
   createMeal: (id, body) => data(api(`/routines/${id}/meals`, { method: 'POST', body })),
   updateMeal: (mealId, body) => data(api(`/routines/meals/${mealId}`, { method: 'PUT', body })),
   removeMeal: (mealId) => api(`/routines/meals/${mealId}`, { method: 'DELETE' }),
+  fitGoal: (id, kcal) => data(api(`/routines/${id}/fit-goal`, { method: 'POST', body: kcal ? { kcal } : {} })),
   copyMeal: (mealId, days) => data(api(`/routines/meals/${mealId}/copy`, { method: 'POST', body: { days } })),
   preview: (items) => data(api('/routines/preview', { method: 'POST', body: { items } })),
   day: (date, userId) => data(api('/routines/day', { query: { date, userId } })),
