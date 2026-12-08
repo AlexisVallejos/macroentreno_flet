@@ -107,3 +107,32 @@ export const reportsApi = {
   monthly: (month) => data(api('/reports/coaches/monthly', { query: { month } })),
   monthlyPdf: (month, coachId) => data(api('/reports/coaches/monthly/pdf', { query: { month, coachId, format: 'base64' } })),
 };
+
+/** Rutina semanal: plan de comidas, horario, bici, lectura, hábitos y seguimiento físico. */
+export const routinesApi = {
+  current: (userId) => data(api('/routines/current', { query: { userId } })),
+  create: (body) => data(api('/routines', { method: 'POST', body })),
+  updateConfig: (id, body) => data(api(`/routines/${id}/config`, { method: 'PUT', body })),
+  createMeal: (id, body) => data(api(`/routines/${id}/meals`, { method: 'POST', body })),
+  updateMeal: (mealId, body) => data(api(`/routines/meals/${mealId}`, { method: 'PUT', body })),
+  removeMeal: (mealId) => api(`/routines/meals/${mealId}`, { method: 'DELETE' }),
+  copyMeal: (mealId, days) => data(api(`/routines/meals/${mealId}/copy`, { method: 'POST', body: { days } })),
+  preview: (items) => data(api('/routines/preview', { method: 'POST', body: { items } })),
+  day: (date, userId) => data(api('/routines/day', { query: { date, userId } })),
+  week: (start, userId) => data(api('/routines/week', { query: { start, userId } })),
+  tracking: (days, to) => data(api('/routines/tracking', { query: { days, to } })),
+  logMeal: (mealId, body) => data(api(`/routines/meals/${mealId}/log`, { method: 'POST', body })),
+  unlogMeal: (date, slot) => api('/routines/unlog', { method: 'POST', body: { date, slot } }),
+  check: (date, key, done) => data(api('/routines/check', { method: 'PUT', body: { date, key, done } })),
+  habits: (body) => data(api('/routines/habits', { method: 'PUT', body })),
+  createRide: (body) => data(api('/routines/rides', { method: 'POST', body })),
+  updateRide: (id, body) => data(api(`/routines/rides/${id}`, { method: 'PUT', body })),
+  removeRide: (id) => api(`/routines/rides/${id}`, { method: 'DELETE' }),
+  createMeasurement: (body) => data(api('/routines/measurements', { method: 'POST', body })),
+  removeMeasurement: (id) => api(`/routines/measurements/${id}`, { method: 'DELETE' }),
+  photos: () => data(api('/routines/photos')),
+  photo: (id) => data(api(`/routines/photos/${id}`, { timeout: 30000 })),
+  createPhoto: (body) => data(api('/routines/photos', { method: 'POST', body, timeout: 60000 })),
+  removePhoto: (id) => api(`/routines/photos/${id}`, { method: 'DELETE' }),
+  exportCsv: (from, to) => data(api('/routines/export', { query: { from, to } })),
+};

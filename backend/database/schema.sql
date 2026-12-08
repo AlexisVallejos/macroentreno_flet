@@ -7,6 +7,14 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS progress_photos;
+DROP TABLE IF EXISTS body_measurements;
+DROP TABLE IF EXISTS daily_habits;
+DROP TABLE IF EXISTS bike_rides;
+DROP TABLE IF EXISTS routine_checks;
+DROP TABLE IF EXISTS routine_meal_items;
+DROP TABLE IF EXISTS routine_meals;
+DROP TABLE IF EXISTS routines;
 DROP TABLE IF EXISTS weekly_reports;
 DROP TABLE IF EXISTS meal_plan_applications;
 DROP TABLE IF EXISTS meal_plan_items;

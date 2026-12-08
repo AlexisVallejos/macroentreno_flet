@@ -38,7 +38,7 @@ export async function initDatabase({ seedOnly = false, config = env.db } = {}) {
 async function seed(conn) {
   const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
   await conn.query('SET FOREIGN_KEY_CHECKS = 0');
-  for (const table of ['weekly_reports', 'meal_plan_applications', 'meal_plan_items', 'meal_plans', 'coach_assignments', 'workout_sets', 'workout_exercises', 'workouts', 'exercises', 'diary_entries', 'foods', 'subscriptions', 'refresh_tokens', 'social_accounts', 'users']) {
+  for (const table of ['progress_photos', 'body_measurements', 'daily_habits', 'bike_rides', 'routine_checks', 'routine_meal_items', 'routine_meals', 'routines', 'weekly_reports', 'meal_plan_applications', 'meal_plan_items', 'meal_plans', 'coach_assignments', 'workout_sets', 'workout_exercises', 'workouts', 'exercises', 'diary_entries', 'foods', 'subscriptions', 'refresh_tokens', 'social_accounts', 'users']) {
     await conn.query(`TRUNCATE TABLE ${table}`);
   }
   await conn.query('SET FOREIGN_KEY_CHECKS = 1');

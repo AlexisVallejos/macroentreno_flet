@@ -29,6 +29,7 @@
       "expo-status-bar",
       "expo-secure-store",
       "expo-web-browser",
+      "expo-notifications",
       [
         "expo-build-properties",
         {

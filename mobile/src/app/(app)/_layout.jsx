@@ -42,6 +42,13 @@ export default function AppLayout() {
         <Stack.Screen name="diary-entry" options={{ title: 'Registrar comida' }} />
         <Stack.Screen name="coach/index" options={{ title: 'Entrenar con cámara' }} />
         <Stack.Screen name="coach/[rule]" options={{ title: 'Entrenar' }} />
+        {/* Rutina semanal */}
+        <Stack.Screen name="routine-meal" options={{ title: 'Comida' }} />
+        <Stack.Screen name="routine-meal-edit" options={{ title: 'Editar comida' }} />
+        <Stack.Screen name="routine-plan" options={{ title: 'Plan semanal' }} />
+        <Stack.Screen name="routine-ride" options={{ title: 'Bicicleta' }} />
+        <Stack.Screen name="routine-settings" options={{ title: 'Ajustes de la rutina' }} />
+        <Stack.Screen name="routine-tracking" options={{ title: 'Seguimiento físico' }} />
       </Stack.Protected>
 
       {/* Atleta (sus sesiones) y coach/admin (rutinas para atletas) */}

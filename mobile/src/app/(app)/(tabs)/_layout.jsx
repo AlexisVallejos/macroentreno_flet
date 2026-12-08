@@ -15,7 +15,7 @@ const icon = (name) =>
 
 /**
  * Pestañas según el rol:
- *  - Atleta:        Inicio · Diario · Entrenos · Progreso · Perfil
+ *  - Atleta:        Inicio · Rutina · Diario · Entrenos · Progreso · Perfil
  *  - Entrenador:    Atletas · Catálogo · Perfil
  *  - Administrador: Panel · Usuarios · Catálogo · Perfil
  * En pantallas anchas (tablet, web de escritorio) pasan a una barra lateral, como en iPadOS.
@@ -56,6 +56,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: homeTitle, tabBarIcon: icon(homeIcon) }} />
 
       <Tabs.Protected guard={role === 'athlete'}>
+        <Tabs.Screen name="routine" options={{ title: 'Rutina', tabBarIcon: icon('checkmark-circle') }} />
         <Tabs.Screen name="diary" options={{ title: 'Diario', tabBarIcon: icon('restaurant') }} />
         <Tabs.Screen name="workouts" options={{ title: 'Entrenos', tabBarIcon: icon('barbell') }} />
         <Tabs.Screen name="progress" options={{ title: 'Progreso', tabBarIcon: icon('stats-chart') }} />

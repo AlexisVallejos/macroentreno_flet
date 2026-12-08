@@ -4,6 +4,27 @@ import fs from 'node:fs/promises';
 export async function runMigrations(conn) {
   await migrateCoaching(conn);
   await migrateFoodSources(conn);
+  await migrateRoutines(conn);
+}
+
+/**
+ * Rutina semanal (002-routines.sql) y los alimentos de referencia que usa su plan base.
+ * Los alimentos se agregan al catálogo global solo si todavía no hay uno con ese nombre:
+ * no se pisa nada que un entrenador haya editado.
+ */
+export async function migrateRoutines(conn) {
+  const sql = await fs.readFile(new URL('../../database/migrations/002-routines.sql', import.meta.url), 'utf8');
+  for (const statement of sql.split(';').map((s) => s.trim()).filter(Boolean)) await conn.query(statement);
+  const foods = JSON.parse(await fs.readFile(new URL('../../database/seeds/routine-foods.json', import.meta.url), 'utf8'));
+  const [existing] = await conn.query('SELECT name FROM foods WHERE owner_id IS NULL AND name IN (?)', [foods.map((f) => f.name)]);
+  const have = new Set(existing.map((r) => r.name));
+  const missing = foods.filter((f) => !have.has(f.name));
+  if (missing.length) {
+    await conn.query(
+      'INSERT INTO foods (owner_id, name, category, portion_grams, portion_description, kcal, protein, carbs, fat, fiber) VALUES ?',
+      [missing.map((f) => [null, f.name, 'Rutina', 100, `por 100 g · ${f.source}`.slice(0, 120), f.kcal, f.protein, f.carbs, f.fat, f.fiber ?? null])],
+    );
+  }
 }
 
 /** Código de barras y nuevas fuentes externas de alimentos (Open Food Facts, USDA). */

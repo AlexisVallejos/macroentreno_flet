@@ -5,6 +5,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Loading } from '../components';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { colors, ThemeProvider, useTheme } from '../theme';
+import { setupPwa } from '../utils/pwa';
+
+setupPwa();
 
 /**
  * Navegación raíz:

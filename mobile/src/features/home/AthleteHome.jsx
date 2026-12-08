@@ -45,6 +45,7 @@ export default function AthleteHome() {
       <AssistantBanner />
 
       <View style={{ gap: spacing.sm }}>
+        <Button title="Mi rutina de hoy" icon="checkmark-circle-outline" variant="tinted" onPress={() => router.push('/routine')} />
         <Button title="Mi plan de alimentación" icon="nutrition-outline" variant="tinted" onPress={() => router.push('/nutrition-plans')} />
         <Button title="Mis informes semanales" icon="document-text-outline" variant="tinted" onPress={() => router.push('/weekly-reports')} />
       </View>
