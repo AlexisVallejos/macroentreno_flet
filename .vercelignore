@@ -7,3 +7,4 @@ mobile/ios
 backend/.env
 mobile/.env*
 !mobile/.env.example
+legacy/
