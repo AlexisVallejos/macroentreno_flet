@@ -46,3 +46,8 @@ export async function socialLogin(provider) {
   }
   return authApi.oauthExchange({ code: String(queryParams.code), codeVerifier: verifier });
 }
+
+/** Solo en la web (socialLogin.web.js): en el teléfono el código vuelve por openAuthSessionAsync. */
+export async function finishSocialLogin() {
+  throw new ApiError('No hay un inicio de sesión en curso', { code: 'SOCIAL_LOGIN_FAILED' });
+}

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from 'react';
 import { getRefreshToken, restoreSessionTokens, setOnSessionExpired, setSessionTokens } from '../api/client';
 import { authApi, usersApi } from '../api/endpoints';
-import { socialLogin as runSocialLogin } from '../api/socialLogin';
+import { finishSocialLogin, socialLogin as runSocialLogin } from '../api/socialLogin';
 import { loadCachedUser, saveCachedUser } from '../storage/tokenStorage';
 
 /**
@@ -67,6 +67,9 @@ export function AuthProvider({ children }) {
 
   const socialLogin = useCallback(async (provider) => startSession(await runSocialLogin(provider)), [startSession]);
 
+  /** Web: termina el login social en /oauth-callback con lo que devolvió el servidor. */
+  const completeSocialLogin = useCallback(async (params) => startSession(await finishSocialLogin(params)), [startSession]);
+
   const logout = useCallback(async () => {
     const refreshToken = getRefreshToken();
     if (refreshToken) authApi.logout(refreshToken).catch(() => {}); // aunque falle, se cierra localmente
@@ -93,8 +96,8 @@ export function AuthProvider({ children }) {
   );
 
   const value = useMemo(
-    () => ({ ...state, login, register, socialLogin, logout, refreshUser, updateProfile, changePassword }),
-    [state, login, register, socialLogin, logout, refreshUser, updateProfile, changePassword],
+    () => ({ ...state, login, register, socialLogin, completeSocialLogin, logout, refreshUser, updateProfile, changePassword }),
+    [state, login, register, socialLogin, completeSocialLogin, logout, refreshUser, updateProfile, changePassword],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
